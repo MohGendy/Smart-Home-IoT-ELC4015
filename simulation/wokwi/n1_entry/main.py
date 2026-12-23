@@ -5,7 +5,7 @@ import time
 import json
 import network
 import hashlib
-import hmac
+import binascii
 from machine import Pin, PWM
 
 try:
@@ -85,6 +85,20 @@ def set_door(unlocked, publish=True):
         mqtt_pub(f"home/{ROOM}/door/status", "1" if door_unlocked else "0", retain=True, qos=1)
 
 
+def hmac_sha256_hex(key, msg):
+    # Pure MicroPython RFC 2104 HMAC-SHA256 (avoids missing `hmac` module on ESP32)
+    block_size = 64
+    if len(key) > block_size:
+        key = hashlib.sha256(key).digest()
+    if len(key) < block_size:
+        key = key + b"\x00" * (block_size - len(key))
+    o_key_pad = bytes(b ^ 0x5C for b in key)
+    i_key_pad = bytes(b ^ 0x36 for b in key)
+    inner = hashlib.sha256(i_key_pad + msg).digest()
+    outer = hashlib.sha256(o_key_pad + inner).digest()
+    return binascii.hexlify(outer).decode()
+
+
 def verify_door_hmac(payload):
     if SECURITY_MODE != "hardened":
         return True
@@ -103,7 +117,7 @@ def verify_door_hmac(payload):
         return False
 
     msg = f"{cmd}:{nonce}:{ts}".encode()
-    expected = hmac.new(DOOR_HMAC_SECRET, msg, hashlib.sha256).hexdigest()
+    expected = hmac_sha256_hex(DOOR_HMAC_SECRET, msg)
     if expected != sig:
         return False
 
@@ -233,8 +247,8 @@ while True:
         set_led(not led_on)
         print("[N1] Wall switch toggled LED ->", led_on)
 
-    # S3 LDR polling every 5s
-    if time.ticks_diff(now, last_ldr_ms) > 5000:
+    # S3 LDR polling every 2s (fast for Wokwi sim)
+    if time.ticks_diff(now, last_ldr_ms) > 2000:
         last_ldr_ms = now
         bright = 1 if ldr_do.value() == 1 else 0
         mqtt_pub(f"home/{ROOM}/light", bright)

@@ -92,6 +92,68 @@ function stopSiren() {
   }
 }
 
+function playDoorbellChime() {
+  try {
+    state.audioCtx = state.audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+    if (state.audioCtx.state === 'suspended') {
+      state.audioCtx.resume().catch(() => {});
+    }
+    const ctx = state.audioCtx;
+    const now = ctx.currentTime;
+    const notes = [
+      { freq: 659.25, start: 0.0, dur: 0.45 },  // E5 "ding"
+      { freq: 523.25, start: 0.28, dur: 0.7 },  // C5 "dong"
+    ];
+    notes.forEach(({ freq, start, dur }) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, now + start);
+      gain.gain.setValueAtTime(0.001, now + start);
+      gain.gain.exponentialRampToValueAtTime(0.18, now + start + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + start + dur);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now + start);
+      osc.stop(now + start + dur + 0.02);
+    });
+  } catch {
+    // Ignore audio errors if blocked by browser autoplay policy
+  }
+}
+
+function sendDoorbellNotification(message) {
+  if (!('Notification' in window) || Notification.permission !== 'granted') return;
+  try {
+    const n = new Notification('Doorbell — Entryway (N1)', {
+      body: message || 'Visitor at Front Door!',
+      icon: DEFAULT_FAVICON,
+      tag: 'entry-doorbell',
+    });
+    n.onclick = () => {
+      window.focus();
+      n.close();
+    };
+  } catch {
+    // Ignore notification errors in restricted contexts
+  }
+}
+
+function triggerDoorbellAlert(message) {
+  const text = message || 'Visitor at Front Door';
+  playDoorbellChime();
+  showToast(`🔔 ${text}`);
+  sendDoorbellNotification(text);
+
+  const entryCard = document.querySelector('[data-room="entry"]');
+  if (entryCard) {
+    entryCard.classList.remove('doorbell-ring');
+    void entryCard.offsetWidth; // restart animation on repeated presses
+    entryCard.classList.add('doorbell-ring');
+    setTimeout(() => entryCard.classList.remove('doorbell-ring'), 2400);
+  }
+}
+
 function setSegActive(group, activeIndex) {
   if (!group) return;
   const buttons = Array.from(group.querySelectorAll('button'));
@@ -607,7 +669,7 @@ function connectSocket() {
   socket.on('device_status', (d) => renderDevice(d));
   socket.on('node_presence', (p) => renderPresence(p.node_id, p.online));
   socket.on('fire_alarm', (p) => setFireActive(p.active));
-  socket.on('doorbell_ring', (p) => showToast(`${p.message || 'Visitor at Front Door'}`));
+  socket.on('doorbell_ring', (p) => triggerDoorbellAlert(p && p.message));
   socket.on('security_alert', (a) => showToast(`${a.details}`, 'warn'));
   socket.on('event_log', (ev) => prependEvent(ev));
   socket.on('thresholds_update', (th) => { state.thresholds = th; });

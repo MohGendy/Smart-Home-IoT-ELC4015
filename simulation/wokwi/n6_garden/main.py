@@ -156,8 +156,8 @@ while True:
         set_pump(False)
         pump_mode = "MANUAL"
 
-    # Poll soil moisture every 30s (median of 5 samples)
-    if time.ticks_diff(now, last_soil_ms) > 30000 or last_soil_ms == 0:
+    # Poll soil moisture every 3s for responsive Wokwi sim (median of 5 samples)
+    if time.ticks_diff(now, last_soil_ms) > 3000 or last_soil_ms == 0:
         last_soil_ms = now
         pct = read_soil_median_pct()
         print(f"[N6] Soil moisture: {pct}%")

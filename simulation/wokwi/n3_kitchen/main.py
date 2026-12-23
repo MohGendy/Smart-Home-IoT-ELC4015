@@ -177,7 +177,7 @@ while True:
         print("[N3 FIRE ALARM]" if fire_active else "[N3] Flame sensor SAFE")
         mqtt_pub(f"home/{ROOM}/fire", "1" if fire_active else "0", retain=True, qos=1)
         last_flame_hb_ms = now
-    elif time.ticks_diff(now, last_flame_hb_ms) > 30000:
+    elif time.ticks_diff(now, last_flame_hb_ms) > 15000:
         last_flame_hb_ms = now
         mqtt_pub(f"home/{ROOM}/fire", "1" if fire_active else "0", retain=True, qos=1)
     update_siren(now)
@@ -198,16 +198,16 @@ while True:
         led_mode = "MANUAL"
         set_led(not led_on)
 
-    # 4. LDR polling
-    if time.ticks_diff(now, last_ldr_ms) > 5000:
+    # 4. LDR polling (every 2s for sim)
+    if time.ticks_diff(now, last_ldr_ms) > 2000:
         last_ldr_ms = now
         bright = 1 if ldr_do.value() == 1 else 0
         mqtt_pub(f"home/{ROOM}/light", bright)
         if led_mode == "AUTO" and (bright == 0) != led_on:
             set_led(bright == 0)
 
-    # 5. DHT22 polling
-    if time.ticks_diff(now, last_dht_ms) > 10000:
+    # 5. DHT22 polling (every 3s; DHT22 min interval is ~2s)
+    if time.ticks_diff(now, last_dht_ms) > 3000:
         last_dht_ms = now
         try:
             sensor_dht.measure()
