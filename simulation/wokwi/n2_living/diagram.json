@@ -1,0 +1,36 @@
+{
+  "version": 1,
+  "author": "Smart Home & Garden IoT",
+  "editor": "wokwi",
+  "parts": [
+    { "type": "board-esp32-devkit-c-v4", "id": "esp", "top": 0, "left": 0, "attrs": { "env": "micropython-20231227-v1.22.0" } },
+    { "type": "wokwi-pushbutton", "id": "btn_sw", "top": -30, "left": -150, "attrs": { "color": "blue", "label": "Wall SW" } },
+    { "type": "wokwi-photoresistor-sensor", "id": "ldr", "top": 70, "left": -180, "attrs": {} },
+    { "type": "wokwi-dht22", "id": "dht1", "top": 170, "left": -140, "attrs": { "temperature": "26.5", "humidity": "55" } },
+    { "type": "wokwi-relay-module", "id": "relay1", "top": -10, "left": 180, "attrs": {} },
+    { "type": "wokwi-led", "id": "led_fan", "top": 100, "left": 230, "attrs": { "color": "cyan", "label": "FAN" } },
+    { "type": "wokwi-led", "id": "led_room", "top": 190, "left": 230, "attrs": { "color": "white", "label": "LIGHT" } },
+    { "type": "wokwi-resistor", "id": "r1", "top": 240, "left": 180, "attrs": { "value": "220" } }
+  ],
+  "connections": [
+    [ "esp:TX", "$serialMonitor:RX", "", [] ],
+    [ "esp:RX", "$serialMonitor:TX", "", [] ],
+    [ "btn_sw:1.l", "esp:14", "blue", [] ],
+    [ "btn_sw:2.l", "esp:GND.1", "black", [] ],
+    [ "ldr:VCC", "esp:3V3", "red", [] ],
+    [ "ldr:GND", "esp:GND.1", "black", [] ],
+    [ "ldr:DO", "esp:27", "gold", [] ],
+    [ "dht1:VCC", "esp:3V3", "red", [] ],
+    [ "dht1:GND", "esp:GND.1", "black", [] ],
+    [ "dht1:SDA", "esp:15", "green", [] ],
+    [ "relay1:VCC", "esp:5V", "red", [] ],
+    [ "relay1:GND", "esp:GND.2", "black", [] ],
+    [ "relay1:IN", "esp:26", "cyan", [] ],
+    [ "esp:26", "led_fan:A", "cyan", [] ],
+    [ "led_fan:C", "esp:GND.2", "black", [] ],
+    [ "esp:23", "r1:1", "white", [] ],
+    [ "r1:2", "led_room:A", "white", [] ],
+    [ "led_room:C", "esp:GND.2", "black", [] ]
+  ],
+  "dependencies": {}
+}

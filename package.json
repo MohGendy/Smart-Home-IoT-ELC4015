@@ -1,0 +1,22 @@
+{
+  "name": "smart-home-garden-iot",
+  "version": "1.0.0",
+  "description": "Smart Home & Automated Garden IoT Simulation (Laragon MySQL + Aedes MQTT + Express + Socket.io + Wokwi ESP32 MicroPython)",
+  "main": "backend/server.js",
+  "scripts": {
+    "start": "node backend/server.js",
+    "dev": "node --watch backend/server.js",
+    "init-db": "node scripts/init-db.js",
+    "sim": "node scripts/sim_nodes.js"
+  },
+  "dependencies": {
+    "aedes": "^0.51.3",
+    "bcryptjs": "^2.4.3",
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2",
+    "mqtt": "^5.10.4",
+    "mysql2": "^3.12.0",
+    "socket.io": "^4.8.1"
+  }
+}

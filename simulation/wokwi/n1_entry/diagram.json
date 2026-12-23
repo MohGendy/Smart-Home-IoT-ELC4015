@@ -1,0 +1,35 @@
+{
+  "version": 1,
+  "author": "Smart Home & Garden IoT",
+  "editor": "wokwi",
+  "parts": [
+    { "type": "board-esp32-devkit-c-v4", "id": "esp", "top": 0, "left": 0, "attrs": { "env": "micropython-20231227-v1.22.0" } },
+    { "type": "wokwi-pushbutton", "id": "btn_bell", "top": -40, "left": -150, "attrs": { "color": "green", "label": "Doorbell" } },
+    { "type": "wokwi-pushbutton", "id": "btn_sw", "top": 50, "left": -150, "attrs": { "color": "blue", "label": "Wall SW" } },
+    { "type": "wokwi-photoresistor-sensor", "id": "ldr", "top": 150, "left": -180, "attrs": {} },
+    { "type": "wokwi-servo", "id": "servo1", "top": -30, "left": 180, "attrs": {} },
+    { "type": "wokwi-buzzer", "id": "bz1", "top": 80, "left": 210, "attrs": {} },
+    { "type": "wokwi-led", "id": "led1", "top": 180, "left": 210, "attrs": { "color": "white" } },
+    { "type": "wokwi-resistor", "id": "r1", "top": 230, "left": 180, "attrs": { "value": "220" } }
+  ],
+  "connections": [
+    [ "esp:TX", "$serialMonitor:RX", "", [] ],
+    [ "esp:RX", "$serialMonitor:TX", "", [] ],
+    [ "btn_bell:1.l", "esp:12", "green", [] ],
+    [ "btn_bell:2.l", "esp:GND.1", "black", [] ],
+    [ "btn_sw:1.l", "esp:14", "blue", [] ],
+    [ "btn_sw:2.l", "esp:GND.1", "black", [] ],
+    [ "ldr:VCC", "esp:3V3", "red", [] ],
+    [ "ldr:GND", "esp:GND.1", "black", [] ],
+    [ "ldr:DO", "esp:27", "gold", [] ],
+    [ "servo1:V+", "esp:5V", "red", [] ],
+    [ "servo1:GND", "esp:GND.2", "black", [] ],
+    [ "servo1:PWM", "esp:18", "orange", [] ],
+    [ "bz1:1", "esp:GND.2", "black", [] ],
+    [ "bz1:2", "esp:19", "purple", [] ],
+    [ "esp:23", "r1:1", "white", [] ],
+    [ "r1:2", "led1:A", "white", [] ],
+    [ "led1:C", "esp:GND.2", "black", [] ]
+  ],
+  "dependencies": {}
+}

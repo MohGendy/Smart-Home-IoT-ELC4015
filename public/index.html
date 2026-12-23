@@ -1,0 +1,567 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Smart Home &amp; Garden Automation System</title>
+  <link id="favicon" rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%231e2d3b'/%3E%3Cpath d='M12 31 32 14l20 17v19a3 3 0 0 1-3 3H15a3 3 0 0 1-3-3z' fill='none' stroke='%237dd3fc' stroke-width='4' stroke-linejoin='round'/%3E%3Cpath d='M25 53V38h14v15' fill='%235b8c4a' stroke='%237dd3fc' stroke-width='3'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="styles.css" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+  <script src="/socket.io/socket.io.js"></script>
+</head>
+<body>
+  <!-- Toast Notifications -->
+  <div id="toastContainer" class="toast-container"></div>
+
+  <!-- Top Navigation Bar -->
+  <header class="topbar">
+    <div class="brand">
+      <svg class="brand-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M3 10.5 12 3l9 7.5"/><path d="M5 10v10h14V10"/><path d="M9 20v-6h6v6"/>
+      </svg>
+      <h1>SMART HOME &amp; GARDEN AUTOMATION SYSTEM</h1>
+    </div>
+
+    <div class="topbar-actions">
+      <button id="openThresholdsBtn" class="icon-btn" title="Automation Thresholds">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        <span>Thresholds</span>
+      </button>
+
+      <div class="avatar" title="Admin">
+        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <path d="M12 12a4.5 4.5 0 1 0 0-9 4.5 4.5 0 0 0 0 9zm0 2c-4.4 0-8 2.2-8 5v1h16v-1c0-2.8-3.6-5-8-5z"/>
+        </svg>
+      </div>
+
+      <span id="connBadge" class="conn-badge disconnected">
+        <span class="dot"></span>
+        <span id="connText">OFFLINE</span>
+      </span>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <main class="shell">
+    <div class="main-layout">
+      <!-- Left Column: 6 Zone Cards + Quick Actions -->
+      <div class="left-column">
+        <section class="zones-grid" id="zonesGrid">
+          <!-- N1 Entryway -->
+          <article class="zone-card theme-entry" data-room="entry" data-node="N1">
+            <header class="zone-head">
+              <div class="zone-title">
+                <svg class="head-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16"/><path d="M3 21h18"/><path d="M9 3v18"/><circle cx="15" cy="12" r="1"/></svg>
+                <h2>ENTRYWAY</h2>
+              </div>
+              <span class="presence offline" data-presence="N1">N1 · OFF</span>
+            </header>
+
+            <div class="zone-body">
+              <div class="room-visual">
+                <svg class="room-svg" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+                  <rect x="14" y="6" width="36" height="52" rx="3" fill="#dce6ee" stroke="#36536b" stroke-width="2.5"/>
+                  <rect x="20" y="12" width="24" height="40" rx="1.5" fill="#708da3" stroke="#36536b" stroke-width="2"/>
+                  <circle cx="38" cy="33" r="2.6" fill="#fef08a" stroke="#36536b" stroke-width="1.5"/>
+                  <line x1="10" y1="58" x2="54" y2="58" stroke="#36536b" stroke-width="3" stroke-linecap="round"/>
+                </svg>
+              </div>
+              <div class="room-stats">
+                <div class="stat-block">
+                  <span class="stat-label">Light (LDR)</span>
+                  <span class="stat-value" data-val="entry:light">—</span>
+                </div>
+                <div class="stat-block">
+                  <span class="stat-label">Door Status</span>
+                  <span class="status-pill locked" id="doorStatusBadge">LOCKED</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="tile-grid">
+              <div class="ctrl-tile door-tile">
+                <div class="tile-top">
+                  <svg class="tile-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+                  <div class="tile-info">
+                    <span class="tile-name">Door Lock</span>
+                    <span class="tile-state" id="doorTileText">LOCKED</span>
+                  </div>
+                </div>
+                <div class="mini-btns">
+                  <button class="mini-btn primary" id="unlockDoorBtn">Unlock</button>
+                  <button class="mini-btn" id="lockDoorBtn">Lock</button>
+                </div>
+              </div>
+
+              <div class="ctrl-tile" data-device-ctrl="entry:led">
+                <div class="tile-top">
+                  <svg class="tile-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18h6"/><path d="M10 22h4"/><path d="M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.2 1 2h6c0-.8.4-1.5 1-2A7 7 0 0 0 12 2z"/></svg>
+                  <div class="tile-info">
+                    <span class="tile-name">Light</span>
+                    <span class="tile-state state-chip">—</span>
+                  </div>
+                </div>
+                <div class="seg-group">
+                  <button data-cmd="ON">ON</button>
+                  <button data-cmd="OFF">OFF</button>
+                  <button data-cmd="AUTO">AUTO</button>
+                </div>
+              </div>
+            </div>
+          </article>
+
+          <!-- N2 Living Room -->
+          <article class="zone-card theme-living" data-room="living" data-node="N2">
+            <header class="zone-head">
+              <div class="zone-title">
+                <svg class="head-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 9V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v3"/><path d="M2 11v5a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-5a2 2 0 0 0-4 0v2H6v-2a2 2 0 0 0-4 0z"/><path d="M4 18v2"/><path d="M20 18v2"/></svg>
+                <h2>LIVING ROOM</h2>
+              </div>
+              <span class="presence offline" data-presence="N2">N2 · OFF</span>
+            </header>
+
+            <div class="zone-body">
+              <div class="room-visual">
+                <svg class="room-svg" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+                  <rect x="12" y="18" width="40" height="22" rx="6" fill="#7094ad" stroke="#2c485c" stroke-width="2.5"/>
+                  <rect x="6" y="28" width="10" height="20" rx="4" fill="#51768f" stroke="#2c485c" stroke-width="2.5"/>
+                  <rect x="48" y="28" width="10" height="20" rx="4" fill="#51768f" stroke="#2c485c" stroke-width="2.5"/>
+                  <rect x="14" y="34" width="36" height="14" rx="3" fill="#90b0c6" stroke="#2c485c" stroke-width="2.5"/>
+                  <line x1="16" y1="48" x2="16" y2="54" stroke="#2c485c" stroke-width="3" stroke-linecap="round"/>
+                  <line x1="48" y1="48" x2="48" y2="54" stroke="#2c485c" stroke-width="3" stroke-linecap="round"/>
+                </svg>
+              </div>
+              <div class="room-stats">
+                <div class="stat-pair">
+                  <div class="stat-block">
+                    <span class="stat-label">Temp</span>
+                    <span class="stat-value" data-val="living:temp">—°C</span>
+                  </div>
+                  <div class="stat-block">
+                    <span class="stat-label">Humidity</span>
+                    <span class="stat-value" data-val="living:humidity">—%</span>
+                  </div>
+                </div>
+                <div class="stat-inline">
+                  <span class="stat-label">Light:</span>
+                  <strong data-val="living:light">—</strong>
+                </div>
+              </div>
+            </div>
+
+            <div class="tile-grid">
+              <div class="ctrl-tile" data-device-ctrl="living:fan">
+                <div class="tile-top">
+                  <svg class="tile-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 12a3 3 0 1 0 0 0z"/><path d="M12 12c-2-3-6-3-6-6a4 4 0 0 1 8 0c0 2-1 4-2 6z"/><path d="M12 12c3-2 3-6 6-6a4 4 0 0 1 0 8c-2 0-4-1-6-2z"/><path d="M12 12c2 3 6 3 6 6a4 4 0 0 1-8 0c0-2 1-4 2-6z"/><path d="M12 12c-3 2-3 6-6 6a4 4 0 0 1 0-8c2 0 4 1 6 2z"/></svg>
+                  <div class="tile-info">
+                    <span class="tile-name">Fan</span>
+                    <span class="tile-state state-chip">—</span>
+                  </div>
+                </div>
+                <div class="seg-group">
+                  <button data-cmd="ON">ON</button>
+                  <button data-cmd="OFF">OFF</button>
+                  <button data-cmd="AUTO">AUTO</button>
+                </div>
+              </div>
+
+              <div class="ctrl-tile" data-device-ctrl="living:led">
+                <div class="tile-top">
+                  <svg class="tile-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18h6"/><path d="M10 22h4"/><path d="M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.2 1 2h6c0-.8.4-1.5 1-2A7 7 0 0 0 12 2z"/></svg>
+                  <div class="tile-info">
+                    <span class="tile-name">Light</span>
+                    <span class="tile-state state-chip">—</span>
+                  </div>
+                </div>
+                <div class="seg-group">
+                  <button data-cmd="ON">ON</button>
+                  <button data-cmd="OFF">OFF</button>
+                  <button data-cmd="AUTO">AUTO</button>
+                </div>
+              </div>
+            </div>
+          </article>
+
+          <!-- N3 Kitchen Bridge (Inline Fire Alarm State Override!) -->
+          <article class="zone-card theme-kitchen" id="kitchenCard" data-room="kitchen" data-node="N3">
+            <header class="zone-head">
+              <div class="zone-title">
+                <svg class="head-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><line x1="3" y1="10" x2="21" y2="10"/><circle cx="7" cy="7" r="1"/><circle cx="11" cy="7" r="1"/><circle cx="15" cy="7" r="1"/></svg>
+                <h2>KITCHEN BRIDGE</h2>
+              </div>
+              <span class="presence offline" data-presence="N3">N3 · OFF</span>
+            </header>
+
+            <!-- Normal Kitchen View -->
+            <div class="zone-body" id="kitchenNormalBody">
+              <div class="room-visual">
+                <svg class="room-svg" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+                  <rect x="10" y="14" width="44" height="40" rx="4" fill="#dce6ea" stroke="#31525c" stroke-width="2.5"/>
+                  <line x1="10" y1="26" x2="54" y2="26" stroke="#31525c" stroke-width="2.5"/>
+                  <circle cx="20" cy="20" r="2.2" fill="#31525c"/>
+                  <circle cx="30" cy="20" r="2.2" fill="#31525c"/>
+                  <circle cx="44" cy="20" r="2.2" fill="#16a34a"/>
+                  <rect x="17" y="33" width="30" height="14" rx="2" fill="#7097a3" stroke="#31525c" stroke-width="2"/>
+                </svg>
+              </div>
+              <div class="room-stats">
+                <div class="stat-pair">
+                  <div class="stat-block">
+                    <span class="stat-label">Temp</span>
+                    <span class="stat-value" data-val="kitchen:temp">—°C</span>
+                  </div>
+                  <div class="stat-block">
+                    <span class="stat-label">Humidity</span>
+                    <span class="stat-value" data-val="kitchen:humidity">—%</span>
+                  </div>
+                </div>
+                <div class="stat-inline">
+                  <span class="stat-label">Flame:</span>
+                  <span class="status-pill safe" id="flameStatusBadge">SAFE</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Emergency Fire Alarm Override View -->
+            <div class="fire-card-alert hidden" id="kitchenFireBody" role="alert">
+              <svg class="flame-hero" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path d="M12.5 2s.5 3.5-2 6c-1.8 1.8-2.5 3.5-2.5 5.5a5 5 0 0 0 10 0c0-2.7-1.6-5-3-6.5-.3 1.4-1 2.2-1.8 2.6.5-2.2.3-5.1-.7-7.6z"/>
+              </svg>
+              <strong>ALERT: FLAME DETECTED!</strong>
+              <button id="ackFireBtn" class="ack-btn">Acknowledge &amp; Silence</button>
+            </div>
+
+            <div class="tile-grid">
+              <div class="ctrl-tile" data-device-ctrl="kitchen:fan">
+                <div class="tile-top">
+                  <svg class="tile-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 12a3 3 0 1 0 0 0z"/><path d="M12 12c-2-3-6-3-6-6a4 4 0 0 1 8 0c0 2-1 4-2 6z"/><path d="M12 12c3-2 3-6 6-6a4 4 0 0 1 0 8c-2 0-4-1-6-2z"/><path d="M12 12c2 3 6 3 6 6a4 4 0 0 1-8 0c0-2 1-4 2-6z"/><path d="M12 12c-3 2-3 6-6 6a4 4 0 0 1 0-8c2 0 4 1 6 2z"/></svg>
+                  <div class="tile-info">
+                    <span class="tile-name">Fan</span>
+                    <span class="tile-state state-chip">—</span>
+                  </div>
+                </div>
+                <div class="seg-group">
+                  <button data-cmd="ON">ON</button>
+                  <button data-cmd="OFF">OFF</button>
+                  <button data-cmd="AUTO">AUTO</button>
+                </div>
+              </div>
+
+              <div class="ctrl-tile" data-device-ctrl="kitchen:led">
+                <div class="tile-top">
+                  <svg class="tile-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18h6"/><path d="M10 22h4"/><path d="M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.2 1 2h6c0-.8.4-1.5 1-2A7 7 0 0 0 12 2z"/></svg>
+                  <div class="tile-info">
+                    <span class="tile-name">Light</span>
+                    <span class="tile-state state-chip">—</span>
+                  </div>
+                </div>
+                <div class="seg-group">
+                  <button data-cmd="ON">ON</button>
+                  <button data-cmd="OFF">OFF</button>
+                  <button data-cmd="AUTO">AUTO</button>
+                </div>
+              </div>
+            </div>
+          </article>
+
+          <!-- N4 Bedroom -->
+          <article class="zone-card theme-bedroom" data-room="bedroom" data-node="N4">
+            <header class="zone-head">
+              <div class="zone-title">
+                <svg class="head-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 18v-6a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v6"/><path d="M2 14h20"/><path d="M6 10V8a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v2"/><line x1="2" y1="18" x2="2" y2="20"/><line x1="22" y1="18" x2="22" y2="20"/></svg>
+                <h2>BEDROOM</h2>
+              </div>
+              <span class="presence offline" data-presence="N4">N4 · OFF</span>
+            </header>
+
+            <div class="zone-body">
+              <div class="room-visual">
+                <svg class="room-svg" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+                  <rect x="10" y="16" width="44" height="18" rx="4" fill="#d9e3ed" stroke="#2c435c" stroke-width="2.5"/>
+                  <rect x="14" y="21" width="16" height="9" rx="3" fill="#ffffff" stroke="#2c435c" stroke-width="2"/>
+                  <rect x="34" y="21" width="16" height="9" rx="3" fill="#ffffff" stroke="#2c435c" stroke-width="2"/>
+                  <rect x="6" y="30" width="52" height="18" rx="3" fill="#689f6b" stroke="#2c435c" stroke-width="2.5"/>
+                  <line x1="10" y1="48" x2="10" y2="54" stroke="#2c435c" stroke-width="3" stroke-linecap="round"/>
+                  <line x1="54" y1="48" x2="54" y2="54" stroke="#2c435c" stroke-width="3" stroke-linecap="round"/>
+                </svg>
+              </div>
+              <div class="room-stats">
+                <div class="stat-pair">
+                  <div class="stat-block">
+                    <span class="stat-label">Temp</span>
+                    <span class="stat-value" data-val="bedroom:temp">—°C</span>
+                  </div>
+                  <div class="stat-block">
+                    <span class="stat-label">Humidity</span>
+                    <span class="stat-value" data-val="bedroom:humidity">—%</span>
+                  </div>
+                </div>
+                <div class="stat-inline">
+                  <span class="stat-label">Light:</span>
+                  <strong data-val="bedroom:light">—</strong>
+                </div>
+              </div>
+            </div>
+
+            <div class="tile-grid">
+              <div class="ctrl-tile" data-device-ctrl="bedroom:fan">
+                <div class="tile-top">
+                  <svg class="tile-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 12a3 3 0 1 0 0 0z"/><path d="M12 12c-2-3-6-3-6-6a4 4 0 0 1 8 0c0 2-1 4-2 6z"/><path d="M12 12c3-2 3-6 6-6a4 4 0 0 1 0 8c-2 0-4-1-6-2z"/><path d="M12 12c2 3 6 3 6 6a4 4 0 0 1-8 0c0-2 1-4 2-6z"/><path d="M12 12c-3 2-3 6-6 6a4 4 0 0 1 0-8c2 0 4 1 6 2z"/></svg>
+                  <div class="tile-info">
+                    <span class="tile-name">Fan</span>
+                    <span class="tile-state state-chip">—</span>
+                  </div>
+                </div>
+                <div class="seg-group">
+                  <button data-cmd="ON">ON</button>
+                  <button data-cmd="OFF">OFF</button>
+                  <button data-cmd="AUTO">AUTO</button>
+                </div>
+              </div>
+
+              <div class="ctrl-tile" data-device-ctrl="bedroom:led">
+                <div class="tile-top">
+                  <svg class="tile-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18h6"/><path d="M10 22h4"/><path d="M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.2 1 2h6c0-.8.4-1.5 1-2A7 7 0 0 0 12 2z"/></svg>
+                  <div class="tile-info">
+                    <span class="tile-name">Light</span>
+                    <span class="tile-state state-chip">—</span>
+                  </div>
+                </div>
+                <div class="seg-group">
+                  <button data-cmd="ON">ON</button>
+                  <button data-cmd="OFF">OFF</button>
+                  <button data-cmd="AUTO">AUTO</button>
+                </div>
+              </div>
+            </div>
+          </article>
+
+          <!-- N5 Bathroom -->
+          <article class="zone-card theme-bathroom" data-room="bathroom" data-node="N5">
+            <header class="zone-head">
+              <div class="zone-title">
+                <svg class="head-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16v4a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4v-4z"/><path d="M6 12V5a2 2 0 0 1 4 0v1"/><line x1="7" y1="20" x2="7" y2="22"/><line x1="17" y1="20" x2="17" y2="22"/></svg>
+                <h2>BATHROOM</h2>
+              </div>
+              <span class="presence offline" data-presence="N5">N5 · OFF</span>
+            </header>
+
+            <div class="zone-body">
+              <div class="room-visual">
+                <svg class="room-svg" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+                  <path d="M18 52V18a10 10 0 0 1 20 0v2" stroke="#304e59" stroke-width="4" stroke-linecap="round"/>
+                  <path d="M30 22h16l-2 6H32z" fill="#7aa0ad" stroke="#304e59" stroke-width="2"/>
+                  <circle cx="33" cy="35" r="2" fill="#0ea5e9"/>
+                  <circle cx="38" cy="39" r="2" fill="#0ea5e9"/>
+                  <circle cx="43" cy="35" r="2" fill="#0ea5e9"/>
+                  <circle cx="35" cy="46" r="2" fill="#38bdf8"/>
+                  <circle cx="41" cy="46" r="2" fill="#38bdf8"/>
+                </svg>
+              </div>
+              <div class="room-stats">
+                <div class="stat-pair">
+                  <div class="stat-block">
+                    <span class="stat-label">Temp</span>
+                    <span class="stat-value" data-val="bathroom:temp">—°C</span>
+                  </div>
+                  <div class="stat-block">
+                    <span class="stat-label">Humidity <span id="bathHighBadge" class="alert-chip hidden">HIGH</span></span>
+                    <span class="stat-value" data-val="bathroom:humidity">—%</span>
+                  </div>
+                </div>
+                <div class="stat-inline">
+                  <span class="stat-label">Light:</span>
+                  <strong data-val="bathroom:light">—</strong>
+                </div>
+              </div>
+            </div>
+
+            <div class="tile-grid">
+              <div class="ctrl-tile" data-device-ctrl="bathroom:fan">
+                <div class="tile-top">
+                  <svg class="tile-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17.7 7.7a2.5 2.5 0 1 1 1.8 4.3H2"/><path d="M9.6 4.6A2 2 0 1 1 11 8H2"/><path d="M12.6 19.4A2 2 0 1 0 14 16H2"/></svg>
+                  <div class="tile-info">
+                    <span class="tile-name">Exhaust Fan</span>
+                    <span class="tile-state state-chip">—</span>
+                  </div>
+                </div>
+                <div class="seg-group">
+                  <button data-cmd="ON">ON</button>
+                  <button data-cmd="OFF">OFF</button>
+                  <button data-cmd="AUTO">AUTO</button>
+                </div>
+              </div>
+
+              <div class="ctrl-tile" data-device-ctrl="bathroom:led">
+                <div class="tile-top">
+                  <svg class="tile-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18h6"/><path d="M10 22h4"/><path d="M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.2 1 2h6c0-.8.4-1.5 1-2A7 7 0 0 0 12 2z"/></svg>
+                  <div class="tile-info">
+                    <span class="tile-name">Light</span>
+                    <span class="tile-state state-chip">—</span>
+                  </div>
+                </div>
+                <div class="seg-group">
+                  <button data-cmd="ON">ON</button>
+                  <button data-cmd="OFF">OFF</button>
+                  <button data-cmd="AUTO">AUTO</button>
+                </div>
+              </div>
+            </div>
+          </article>
+
+          <!-- N6 Garden -->
+          <article class="zone-card theme-garden" data-room="garden" data-node="N6">
+            <header class="zone-head">
+              <div class="zone-title">
+                <svg class="head-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="2.5"/><path d="M12 2a2.5 2.5 0 0 1 2 4 2.5 2.5 0 0 1 3 3.5 2.5 2.5 0 0 1-3 3.5 2.5 2.5 0 0 1-4 0 2.5 2.5 0 0 1-3-3.5A2.5 2.5 0 0 1 10 6a2.5 2.5 0 0 1 2-4z"/><line x1="12" y1="14" x2="12" y2="22"/><path d="M12 19c2-2 5-2 6-1"/><path d="M12 18c-2-2-5-2-6-1"/></svg>
+                <h2>GARDEN <span class="mesh-note">(via N3)</span></h2>
+              </div>
+              <span class="presence offline" data-presence="N6">N6 · OFF</span>
+            </header>
+
+            <div class="zone-body garden-body">
+              <div class="room-visual">
+                <svg class="room-svg" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+                  <circle cx="32" cy="20" r="6" fill="#fde047" stroke="#2f5228" stroke-width="2"/>
+                  <circle cx="32" cy="11" r="6" fill="#f87171" stroke="#2f5228" stroke-width="2"/>
+                  <circle cx="41" cy="20" r="6" fill="#f87171" stroke="#2f5228" stroke-width="2"/>
+                  <circle cx="23" cy="20" r="6" fill="#f87171" stroke="#2f5228" stroke-width="2"/>
+                  <circle cx="32" cy="29" r="6" fill="#f87171" stroke="#2f5228" stroke-width="2"/>
+                  <line x1="32" y1="35" x2="32" y2="55" stroke="#2f5228" stroke-width="3.5" stroke-linecap="round"/>
+                  <path d="M32 45c-6-1-10-5-11-9 5 0 9 3 11 9z" fill="#65a30d" stroke="#2f5228" stroke-width="2"/>
+                  <path d="M32 48c6-1 10-5 11-9-5 0-9 3-11 9z" fill="#65a30d" stroke="#2f5228" stroke-width="2"/>
+                </svg>
+              </div>
+
+              <!-- Semi-Circular Soil Moisture Gauge -->
+              <div class="gauge-wrap">
+                <span class="stat-label">Soil Moisture <span id="soilDryBadge" class="alert-chip warn hidden">DRY</span></span>
+                <svg class="semi-gauge" viewBox="0 0 120 70" aria-hidden="true">
+                  <path d="M 14 60 A 46 46 0 0 1 106 60" fill="none" stroke="#dbe3ea" stroke-width="11" stroke-linecap="round"/>
+                  <path id="soilGaugeArc" d="M 14 60 A 46 46 0 0 1 106 60" fill="none" stroke="#5b8c4a" stroke-width="11" stroke-linecap="round" stroke-dasharray="144.5" stroke-dashoffset="144.5"/>
+                  <text x="60" y="56" text-anchor="middle" class="gauge-text" id="soilGaugeText">—%</text>
+                </svg>
+              </div>
+            </div>
+
+            <div class="tile-grid single-tile">
+              <div class="ctrl-tile garden-tile" data-device-ctrl="garden:pump">
+                <div class="tile-top">
+                  <svg class="tile-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg>
+                  <div class="tile-info">
+                    <span class="tile-name">Water Pump</span>
+                    <span class="tile-state state-chip">—</span>
+                  </div>
+                </div>
+                <div class="seg-group">
+                  <button data-cmd="ON">ON</button>
+                  <button data-cmd="OFF">OFF</button>
+                  <button data-cmd="AUTO">AUTO</button>
+                </div>
+              </div>
+            </div>
+          </article>
+        </section>
+
+        <!-- Quick Actions Row (Big Colorful Buttons) -->
+        <section class="quick-actions-section">
+          <div class="section-label-row">
+            <h3 class="section-label">QUICK ACTIONS</h3>
+            <button id="openRoutineManagerBtn" class="text-link-btn">Manage Routines</button>
+          </div>
+          <div id="routineButtons" class="routine-buttons">
+            <span class="muted">Loading routines…</span>
+          </div>
+        </section>
+      </div>
+
+      <!-- Right Column: Single Recent Events Panel -->
+      <aside class="events-sidebar">
+        <div class="events-head">
+          <h2>RECENT EVENTS</h2>
+          <span class="events-count" id="eventCount">0</span>
+        </div>
+        <ul id="eventsList" class="events-list">
+          <li class="muted empty-state">Waiting for events…</li>
+        </ul>
+      </aside>
+    </div>
+
+    <!-- Historical Sensor Trends Chart -->
+    <section class="panel chart-panel">
+      <div class="panel-header-inline">
+        <h2>Historical Sensor Trends</h2>
+        <div class="chart-controls">
+          <select id="chartRoomSelect">
+            <option value="living">Living Room (N2)</option>
+            <option value="kitchen">Kitchen (N3)</option>
+            <option value="bedroom">Bedroom (N4)</option>
+            <option value="bathroom">Bathroom (N5)</option>
+            <option value="garden">Garden (N6)</option>
+            <option value="entry">Entryway (N1)</option>
+          </select>
+          <div class="seg-group" id="chartRangeGroup">
+            <button data-range="24h" class="active">24h</button>
+            <button data-range="7d">7d</button>
+          </div>
+        </div>
+      </div>
+      <div class="chart-wrap">
+        <canvas id="trendChart"></canvas>
+      </div>
+    </section>
+  </main>
+
+  <!-- PIN Modal -->
+  <div id="pinModal" class="modal hidden">
+    <div class="modal-card">
+      <h3>Verify Admin PIN</h3>
+      <p class="muted">Enter your PIN to send a signed unlock command to Front Door (N1). Auto-relocks after 10 s.</p>
+      <input type="password" id="pinInput" maxlength="12" placeholder="Enter PIN (default: 1234)" />
+      <div id="pinError" class="form-error hidden"></div>
+      <div class="modal-actions">
+        <button class="btn btn-ghost" data-close="pinModal">Cancel</button>
+        <button class="btn btn-accent" id="submitPinBtn">Unlock Door</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Thresholds Modal -->
+  <div id="thresholdsModal" class="modal hidden">
+    <div class="modal-card">
+      <h3>Automation Thresholds</h3>
+      <p class="muted">Saved to MySQL and published to <code>home/config/thresholds</code>.</p>
+      <div class="form-grid">
+        <label>Temp High (°C)<input type="number" id="th_tempHigh" step="0.5" /></label>
+        <label>Temp Low (°C)<input type="number" id="th_tempLow" step="0.5" /></label>
+        <label>Bath Hum High (%)<input type="number" id="th_bathHumHigh" step="1" /></label>
+        <label>Bath Hum Low (%)<input type="number" id="th_bathHumLow" step="1" /></label>
+        <label>Soil Low (%)<input type="number" id="th_soilLow" step="1" /></label>
+        <label>Soil High (%)<input type="number" id="th_soilHigh" step="1" /></label>
+        <label>Pump Cutoff (s)<input type="number" id="th_maxPumpRunSec" step="5" /></label>
+      </div>
+      <div class="modal-actions">
+        <button class="btn btn-ghost" data-close="thresholdsModal">Cancel</button>
+        <button class="btn btn-accent" id="saveThresholdsBtn">Save &amp; Broadcast</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Routine Manager Modal -->
+  <div id="routineModal" class="modal hidden">
+    <div class="modal-card modal-wide">
+      <h3>Routine Manager</h3>
+      <div class="routine-editor-head">
+        <select id="routineEditSelect"></select>
+      </div>
+      <div id="routineDevicesList" class="routine-devices-list"></div>
+      <div class="modal-actions">
+        <button class="btn btn-ghost" data-close="routineModal">Close</button>
+        <button class="btn btn-accent" id="saveRoutineBtn">Save Routine</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
